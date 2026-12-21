@@ -77,6 +77,29 @@ def hero(b):
   </section>"""
 
 
+# ------------------------------------------------------------ 1.5 持仓表现
+def watchlist_block(b):
+    wl = [x for x in (b.get("watchlist") or [])
+          if isinstance(x, dict) and x.get("pct") is not None]
+    if not wl:
+        return ""
+    rows = []
+    for x in wl:
+        px = x.get("price_text") or (f"{x['price']:g}" if x.get("price") is not None else "—")
+        rows.append(f"""
+      <div class="wrow">
+        <div class="wname">{esc(x.get('name', ''))}<span class="wcode">{esc(x.get('code', ''))}</span></div>
+        <div class="wprice">{esc(px)}</div>
+        <div class="wpct {cls(x['pct'])}">{pct_text(x['pct'])}</div>
+      </div>""")
+    return f"""
+  <section class="block">
+    <h2>持仓表现<span class="h2-sub">自选 {len(wl)} 只 · 当日涨跌</span></h2>
+    <div class="wcard">{"".join(rows)}
+    </div>
+  </section>"""
+
+
 # ------------------------------------------------------------ 2. 板块可视化
 def sector_rows(rows, max_abs, kind):
     out = []
@@ -231,7 +254,7 @@ def build():
     <p>{esc(b.get('reason', '非交易日，无简报'))}</p>
   </section>"""
     else:
-        body = (hero(b) + sectors_block(b) + attribution_block(b)
+        body = (hero(b) + watchlist_block(b) + sectors_block(b) + attribution_block(b)
                 + news_block(b) + outlook_block(b))
 
     doc = f"""<!DOCTYPE html>
@@ -284,6 +307,21 @@ def build():
   .block{{margin:0 0 22px}}
   h2{{font-size:14px;font-weight:650;margin:0 0 10px;letter-spacing:.01em;display:flex;align-items:baseline;gap:8px}}
   .h2-sub{{font-size:11px;color:var(--dim);font-weight:400;letter-spacing:0}}
+
+  /* ---- 持仓 ---- */
+  .wcard{{background:var(--card);border:1px solid var(--line);border-radius:13px;overflow:hidden}}
+  .wrow{{display:grid;grid-template-columns:1fr auto 70px;align-items:center;gap:10px;
+         padding:10px 13px;border-bottom:1px solid var(--line)}}
+  .wrow:last-child{{border-bottom:0}}
+  .wname{{font-size:13.5px;color:#e6edf3;font-weight:600;overflow:hidden;
+          text-overflow:ellipsis;white-space:nowrap}}
+  .wcode{{font-size:10.5px;color:var(--dim);margin-left:7px;font-weight:400;
+          font-variant-numeric:tabular-nums}}
+  .wprice{{font-size:13px;color:#c9d1d9;font-variant-numeric:tabular-nums;text-align:right}}
+  .wpct{{font-size:12.5px;font-weight:650;text-align:right;font-variant-numeric:tabular-nums;
+         border-radius:6px;padding:2px 0;background:var(--card2)}}
+  .wpct.up{{background:var(--up-soft)}}
+  .wpct.down{{background:var(--down-soft)}}
 
   /* ---- 板块 ---- */
   .breadth{{display:flex;height:6px;border-radius:4px;overflow:hidden;background:#232b35;margin-bottom:6px}}
