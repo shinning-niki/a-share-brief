@@ -27,12 +27,18 @@ DEFAULT_PAGE = "https://shinning-niki.github.io/a-share-brief/"
 UA = "Mozilla/5.0 (compatible; AShareBriefBot/1.0)"
 
 
-def post_json(url, payload, timeout=15):
+def post_json(url, payload, timeout=15, host=None):
     data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    req = urllib.request.Request(url, data=data, headers={
+    headers = {
         "Content-Type": "application/json; charset=utf-8",
         "User-Agent": UA,
-    })
+    }
+    # Bark 服务端按域名路由，缺 Host 头会返回 404。正常情况下 Host 由 URL
+    # 自动生成；本机做测试时如果 TLS 握手被掐断需要退回 HTTP + 真实 IP，
+    # 此时必须手工补回 Host。云端不需要，默认不传。
+    if host:
+        headers["Host"] = host
+    req = urllib.request.Request(url, data=data, headers=headers)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read().decode("utf-8", errors="ignore")
 
@@ -95,70 +101,143 @@ def send_feishu(url, b, page):
 
 
 # --------------------------------------------------------------- Bark
-def build_bark_body(b):
-    """通知正文：先给今天的要闻，再给一行盘面摘要。
+INDEX_ORDER = ["上证指数", "深证成指", "创业板指", "科创50", "北证50"]
+SHORT = {"上证指数": "上证", "深证成指": "深证", "创业板指": "创业板",
+         "科创50": "科创50", "北证50": "北证50"}
 
-    历史教训：旧版取 items[:3]（收盘/结构/量能三段归因），导致
-    1) 每天开头都是同一串指数数字，看起来"没有更新"；
-    2) 180 字硬截断，正文永远停在半句。
-    现在改为「要闻在前、摘要在后」，且只在词边界截断。
+
+def _pct(v):
+    """涨跌幅两位小数。0.00 不写成 +0.00%，避免看着像涨了。"""
+    if v is None:
+        return "—"
+    if abs(v) < 0.005:
+        return "0.00%"
+    return f"{v:+.2f}%"
+
+
+def _amt_word(d):
+    if d > 0:
+        return "放量"
+    if d < 0:
+        return "缩量"
+    return "持平"
+
+
+def bark_body_full(b):
+    """收盘简报的完整纯文本正文（不带网页链接）。
+
+    为什么取消 url 跳转：
+      GitHub Pages 的 185.199.108-111.153 在国内时断时续，Bark 消息一旦
+      带 url，iOS 点通知就是直接跳浏览器——链接不通时既看不到内容，也
+      退不回通知。改为正文随推送下发后，内容在收到推送的那一刻就已落
+      到设备上，点通知只是在 Bark 内展开，不再发起任何网络请求。
     """
+    blocks = []
+
+    # 1) 收盘：唯一出现点位与成交额绝对值的地方
     idx = b.get("indices") or {}
+    rows = []
+    for k in INDEX_ORDER:
+        q = idx.get(k)
+        if isinstance(q, dict) and q.get("close") is not None:
+            rows.append(f"{SHORT.get(k, k)} {q['close']} {_pct(q.get('pct'))}")
+    if rows:
+        blocks.append("【收盘】" + " ｜ ".join(rows))
+
     amt = b.get("amount") or {}
-    lines = []
-
-    news = b.get("news") or []
-    for i, n in enumerate(news[:3], 1):
-        t = (n.get("title") if isinstance(n, dict) else str(n)) or ""
-        t = t.strip().rstrip("。")
-        if len(t) > 42:
-            # 优先在标点处断开，避免出现残句
-            cut = max(t.rfind(x, 0, 42) for x in ("，", "；", "：", "、"))
-            t = t[:cut] + "…" if cut >= 18 else t[:42] + "…"
-        if t:
-            lines.append(f"{i}. {t}")
-
-    sh = idx.get("上证指数") or {}
-    tail = []
-    if sh:
-        tail.append(f"上证 {sh.get('close')} {sh.get('pct', 0):+.2f}%")
-    if amt.get("total") is not None:
+    if amt.get("total"):
         seg = f"成交 {amt['total']} 万亿"
-        if amt.get("delta"):
-            seg += f"({'+' if amt['delta'] > 0 else ''}{amt['delta']:.0f}亿)"
-        tail.append(seg)
-    if tail:
-        lines.append("· " + " ｜ ".join(tail))
+        d = amt.get("delta")
+        if d:
+            seg += f"，较昨日{_amt_word(d)} {abs(d):.0f} 亿"
+        if blocks:
+            blocks[-1] += "\n" + seg
+        else:
+            blocks.append(seg)
 
-    return "\n".join(lines) if lines else b.get("date", "")
+    # 2) 板块两极：中间档位对判断没有增量
+    sec = b.get("sectors") or {}
+    top = [x for x in (sec.get("top") or []) if x.get("pct") is not None][:2]
+    bottom = [x for x in (sec.get("bottom") or []) if x.get("pct") is not None][:2]
+    if top or bottom:
+        up = " ｜ ".join(f"{x['name']} {_pct(x['pct'])}" for x in top)
+        dn = " ｜ ".join(f"{x['name']} {_pct(x['pct'])}" for x in bottom)
+        piece = "【板块】"
+        if up:
+            piece += "强 " + up
+        if dn:
+            piece += ("\n弱 " if up else "弱 ") + dn
+        blocks.append(piece)
+
+    # 3) 归因四段：结构 / 量能 / 主线 / 催化
+    for x in (b.get("attribution") or []):
+        k = (x.get("k") or "").strip()
+        t = (x.get("t") or "").strip()
+        if k and t:
+            blocks.append(f"【{k}】{t}")
+
+    # 4) 涨停
+    lim = b.get("limit") or {}
+    if lim.get("up_count") is not None:
+        seg = f"涨停 {lim.get('up_count', 0)} 家 ｜ 跌停 {lim.get('down_count', 0)} 家"
+        if lim.get("leader"):
+            streak = f"（{lim['max_streak']} 连板）" if lim.get("max_streak") else ""
+            seg += f" ｜ 高标 {lim['leader']}{streak}"
+        blocks.append("【涨停】" + seg)
+
+    # 5) 港股
+    hk = b.get("hk") or {}
+    rows = [f"{k} {_pct(v.get('pct'))}" for k, v in hk.items() if isinstance(v, dict)]
+    if rows:
+        blocks.append("【港股】" + " ｜ ".join(rows))
+
+    # 6) 要闻
+    news = b.get("news") or []
+    if news:
+        rows = [f"· {n.get('time','')} {n.get('title','')}".strip() for n in news[:3]]
+        blocks.append("【要闻】\n" + "\n".join(rows))
+
+    # 7) 机构展望
+    ot = b.get("outlook") or []
+    if ot:
+        rows = [f"· {o.get('org','')}：{o.get('title','')}" for o in ot[:3]]
+        blocks.append("【展望】\n" + "\n".join(rows))
+
+    return "\n\n".join(blocks)
+
+
+def fit_body(text, max_bytes=3600):
+    """APNs 载荷上限 4096 字节（含 JSON 外壳）。超长时按块截断，避免整条被拒。"""
+    if len(text.encode("utf-8")) <= max_bytes:
+        return text
+    parts = text.split("\n\n")
+    while len(parts) > 1 and len("\n\n".join(parts).encode("utf-8")) > max_bytes:
+        parts.pop()
+    out = "\n\n".join(parts)
+    while out and len(out.encode("utf-8")) > max_bytes - 3:
+        out = out[:-1]
+    return out + "…"
 
 
 def send_bark(base, b, page):
-    title = f"A股 {b.get('date', '')} 上证{(b.get('indices') or {}).get('上证指数', {}).get('pct', 0):+.2f}%"
-    body = build_bark_body(b)
-
+    """POST 推送，全文随消息下发，不带 url。"""
     base = base.rstrip("/")
-    key = base.rsplit("/", 1)[-1]
-    parts = urllib.parse.urlsplit(base)
-    endpoint = f"{parts.scheme}://{parts.netloc}/push"
-
     payload = {
-        "device_key": key,
-        "title": title,
-        "body": body,
-        "url": page,
+        "title": f"A股收盘 {b.get('date', '')}",
+        "body": fit_body(bark_body_full(b)),
         "group": "A股简报",
         "isArchive": 1,
         "level": "timeSensitive",
     }
-    try:
-        return post_json(endpoint, payload)
-    except Exception:
-        # 回退到 GET 路径式接口（老版本 Bark Server 只支持这个）
-        u = (base + "/" + urllib.parse.quote(title) + "/" + urllib.parse.quote(body)
-             + "?url=" + urllib.parse.quote(page, safe="")
-             + "&group=" + urllib.parse.quote("A股简报") + "&isArchive=1")
-        return get_url(u)
+    # BARK_URL 形如 https://api.day.app/<device_key>，POST 端点取 origin + /push，
+    # device_key 放进 JSON。自建 Bark 同样适用。
+    origin, _, key = base.rpartition("/")
+    if not origin.startswith("http"):
+        origin, key = base, ""
+    if key:
+        payload["device_key"] = key
+    return post_json(origin + "/push", payload,
+                     host=os.environ.get("BARK_HOST") or None)
 
 
 # --------------------------------------------------------------- Server酱
