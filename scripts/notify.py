@@ -155,6 +155,18 @@ def bark_body_full(b):
         else:
             blocks.append(seg)
 
+    # 持仓自选：与大盘对照看自己的票是在跟涨还是逆势
+    wl = [x for x in (b.get("watchlist") or [])
+          if isinstance(x, dict) and x.get("pct") is not None]
+    if wl:
+        segs = []
+        for x in wl:
+            px = x.get("price_text") or (f"{x['price']:g}" if x.get("price") is not None else "")
+            segs.append(f"{x.get('name', '')} {px} {_pct(x.get('pct'))}".strip())
+        # 每 3 只一行，避免手机端折行把「名称-价格-涨跌」拆散
+        lines = [" ｜ ".join(segs[i:i + 3]) for i in range(0, len(segs), 3)]
+        blocks.append("【持仓】" + "\n".join(lines))
+
     # 2) 板块两极：中间档位对判断没有增量
     sec = b.get("sectors") or {}
     top = [x for x in (sec.get("top") or []) if x.get("pct") is not None][:2]
