@@ -15,6 +15,7 @@ A股收盘简报 · 手机端页面生成（v2）
 import html
 import json
 import os
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data", "brief.json")
@@ -242,7 +243,12 @@ def outlook_block(b):
   </section>"""
 
 
-def build():
+def build(force=False):
+    # 2026-12-21 用户决定：线上网页停止更新，简报只看手机推送。
+    # 默认不再覆盖 dist/，云端每次部署的都是同一份冻结页面；本地要预览加 --force。
+    if not force:
+        print("[SKIP] 线上网页已停更，跳过页面生成（本地预览加 --force）")
+        return
     with open(DATA, "r", encoding="utf-8") as f:
         b = json.load(f)
 
@@ -397,4 +403,4 @@ def build():
 
 
 if __name__ == "__main__":
-    build()
+    build(force="--force" in sys.argv)
