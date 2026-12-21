@@ -93,6 +93,17 @@ TX_INDEX = [
 ]
 TX_HK = [("hkHSI", "恒生指数"), ("hkHSTECH", "恒生科技")]
 
+# 持仓自选：每个交易日随简报推送当日涨跌，顺序即展示顺序。
+# 代码为交易所前缀写法（sh/sz），第一项别名留空则用行情源返回的证券名称。
+# 增删持仓只改这张表即可，抓取/推送/页面三处自动跟随。
+WATCHLIST = [
+    ("sz000831", "中国稀土"),
+    ("sh600690", ""),
+    ("sh518850", ""),
+    ("sz159655", ""),
+    ("sz159843", ""),
+]
+
 
 def parse_tencent(text):
     out = {}
@@ -132,6 +143,35 @@ def fetch_quotes_tencent():
             continue
         hk[name] = {"name": name, "close": fnum(f[3]), "pct": fnum(f[32])}
     return result, hk
+
+
+def fetch_watchlist():
+    """抓取持仓自选当日行情（腾讯主源），失败返回空列表而不是抛错。
+
+    持仓是「附加信息」，任何情况下都不允许它拖垮正文链路。
+    """
+    if not WATCHLIST:
+        return []
+    codes = [c for c, _ in WATCHLIST]
+    txt = _fetch("https://qt.gtimg.cn/q=" + ",".join(codes), encoding="gbk")
+    parsed = parse_tencent(txt)
+    out = []
+    for code, alias in WATCHLIST:
+        f = parsed.get(code)
+        if not f or len(f) < 33:
+            continue
+        px = f[3].strip()
+        out.append({
+            "code": code[2:],
+            "market": code[:2],
+            "name": alias or (f[1] or code[2:]).strip(),
+            "price": fnum(px, None),          # 保留原始小数位的数值
+            "price_text": px if px not in ("", "-") else "",
+            "pct": fnum(f[32]),
+            "chg": fnum(f[31]),
+            "time": f[30],
+        })
+    return out
 
 
 def fetch_quotes_em():
@@ -1009,6 +1049,13 @@ def main():
         brief["is_trading_day"] = True
         brief["indices"] = indices
         brief["hk"] = hk
+
+        try:
+            brief["watchlist"] = fetch_watchlist()
+            print(f"[INFO] 持仓行情 {len(brief['watchlist'])}/{len(WATCHLIST)} 只")
+        except Exception as e:
+            brief["watchlist"] = []
+            print(f"[WARN] 持仓行情失败 {e}", file=sys.stderr)
 
         total = sum(indices.get(k, {}).get("amount", 0) for k in ("上证指数", "深证成指"))
         prev, prev_date = resolve_prev_amount(today, hist)
