@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>A股收盘简报 2026-12-21</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#0d1117; --card:#161b22; --card2:#1c232c; --line:#222b36;
+    --txt:#e6edf3; --muted:#8b949e; --dim:#6e7681;
+    --up:#ff4d4f; --up-soft:rgba(255,77,79,.16);
+    --down:#2ea043; --down-soft:rgba(46,160,67,.16);
+    --flat:#8b949e;
+  }
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--txt)}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:15px;line-height:1.68;
+    padding:calc(env(safe-area-inset-top) + 18px) 15px calc(env(safe-area-inset-bottom) + 30px);
+    max-width:540px;margin:0 auto;-webkit-font-smoothing:antialiased;
+  }
+  .up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--flat)}
+  .muted{color:var(--muted)}
+  a{-webkit-tap-highlight-color:transparent}
+
+  header{margin-bottom:16px}
+  .eyebrow{font-size:11px;color:var(--dim);letter-spacing:.16em;text-transform:uppercase}
+  h1{font-size:24px;line-height:1.25;margin:5px 0 4px;letter-spacing:-.01em;font-weight:700}
+  .meta{font-size:12.5px;color:var(--muted)}
+  .meta b{color:#c9d1d9;font-weight:600}
+
+  /* ---- 指数 ---- */
+  .hero{margin-bottom:20px}
+  .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .chip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 10px 8px;min-width:0}
+  .chip-name{font-size:11px;color:var(--muted);margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chip-val{font-size:15.5px;font-weight:680;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.3}
+  .chip-pct{font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
+  .facts{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12.5px;color:var(--muted)}
+  .fact b{color:#e6edf3;font-weight:650;font-variant-numeric:tabular-nums}
+  .fact .sep{margin:0 5px;color:#3a434e}
+
+  /* ---- 区块 ---- */
+  .block{margin:0 0 22px}
+  h2{font-size:14px;font-weight:650;margin:0 0 10px;letter-spacing:.01em;display:flex;align-items:baseline;gap:8px}
+  .h2-sub{font-size:11px;color:var(--dim);font-weight:400;letter-spacing:0}
+
+  /* ---- 持仓 ---- */
+  .wcard{background:var(--card);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+  .wrow{display:grid;grid-template-columns:1fr auto 70px;align-items:center;gap:10px;
+         padding:10px 13px;border-bottom:1px solid var(--line)}
+  .wrow:last-child{border-bottom:0}
+  .wname{font-size:13.5px;color:#e6edf3;font-weight:600;overflow:hidden;
+          text-overflow:ellipsis;white-space:nowrap}
+  .wcode{font-size:10.5px;color:var(--dim);margin-left:7px;font-weight:400;
+          font-variant-numeric:tabular-nums}
+  .wprice{font-size:13px;color:#c9d1d9;font-variant-numeric:tabular-nums;text-align:right}
+  .wpct{font-size:12.5px;font-weight:650;text-align:right;font-variant-numeric:tabular-nums;
+         border-radius:6px;padding:2px 0;background:var(--card2)}
+  .wpct.up{background:var(--up-soft)}
+  .wpct.down{background:var(--down-soft)}
+
+  /* ---- 板块 ---- */
+  .breadth{display:flex;height:6px;border-radius:4px;overflow:hidden;background:#232b35;margin-bottom:6px}
+  .b-up{background:var(--up)}
+  .b-down{background:var(--down)}
+  .breadth-legend{display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:14px}
+  .grp{margin-bottom:14px}
+  .grp:last-child{margin-bottom:0}
+  .grp-title{font-size:11.5px;font-weight:600;letter-spacing:.06em;margin-bottom:7px;display:flex;align-items:center;gap:6px}
+  .grp-title::after{content:"";flex:1;height:1px;background:var(--line)}
+  .grp-title.up::after{background:linear-gradient(90deg,rgba(255,77,79,.32),transparent)}
+  .grp-title.down::after{background:linear-gradient(90deg,rgba(46,160,67,.32),transparent)}
+  .srow{display:grid;grid-template-columns:92px 1fr 56px;align-items:center;gap:9px;padding:4px 0}
+  .sname{font-size:12.5px;color:#c9d1d9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
+  .sname .leader{display:block;font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .sbar{height:9px;background:#1c232c;border-radius:5px;overflow:hidden;display:flex}
+  .sbar.down{justify-content:flex-end}
+  .sbar i{display:block;height:100%;border-radius:5px}
+  .sbar i.up{background:linear-gradient(90deg,rgba(255,77,79,.55),var(--up))}
+  .sbar i.down{background:linear-gradient(90deg,rgba(46,160,67,.55),var(--down))}
+  .spct{font-size:12.5px;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+
+  /* ---- 归因 ---- */
+  .arow{display:grid;grid-template-columns:44px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .arow:last-child{border-bottom:0;padding-bottom:0}
+  .akey{font-size:11.5px;font-weight:600;color:#58a6ff;letter-spacing:.05em;padding-top:2px}
+  .atext{font-size:13.5px;line-height:1.68;color:#d5dde6}
+
+  /* ---- 卡片 ---- */
+  .ncard{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px 13px 10px;margin-bottom:9px}
+  .ncard:last-child{margin-bottom:0}
+  .nhead{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+  .ntime{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .ntag{font-size:10px;color:#8b949e;border:1px solid #2a343f;border-radius:20px;padding:0 6px;line-height:1.7}
+  .org{font-size:11.5px;font-weight:650;color:#58a6ff}
+  .ntitle{font-size:14px;line-height:1.5;font-weight:600;color:#e6edf3;margin-bottom:4px;
+          display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .nbody{margin:0 0 7px;font-size:13px;line-height:1.68;color:#aeb8c2}
+  .src{font-size:11.5px;color:#58a6ff;text-decoration:none;opacity:.9}
+  .src:active{opacity:.5}
+  .ocard .ntitle{font-size:13.5px}
+  .empty-note{font-size:12.5px;color:var(--dim);margin:0}
+
+  .empty{text-align:center;padding:56px 20px;color:var(--muted)}
+  .empty-icon{width:52px;height:52px;border-radius:16px;background:var(--card);border:1px solid var(--line);
+       display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:20px;color:#484f58}
+  .empty h2{font-size:17px;color:var(--txt);margin:0 0 6px;justify-content:center}
+  .empty p{font-size:13px;margin:0}
+
+  footer{margin-top:26px;padding-top:13px;border-top:1px solid var(--line);
+          font-size:11px;color:#4a5560;line-height:1.85}
+</style>
+</head>
+<body>
+  <header>
+    <div class="eyebrow">A-Share Close Brief</div>
+    <h1>收盘简报</h1>
+    <div class="meta"><b>2026-12-21</b> 周一 · 生成于 2026-12-21 16:02</div>
+  </header>
+
+  <section class="hero">
+    <div class="chips">
+      <div class="chip">
+        <div class="chip-name">上证指数</div>
+        <div class="chip-val up">3624.26</div>
+        <div class="chip-pct up">+0.12%</div>
+      </div>
+      <div class="chip">
+        <div class="chip-name">深证成指</div>
+        <div class="chip-val up">10833.03</div>
+        <div class="chip-pct up">+1.03%</div>
+      </div>
+      <div class="chip">
+        <div class="chip-name">创业板指</div>
+        <div class="chip-val up">2365.32</div>
+        <div class="chip-pct up">+1.15%</div>
+      </div>
+      <div class="chip">
+        <div class="chip-name">科创50</div>
+        <div class="chip-val down">1329.98</div>
+        <div class="chip-pct down">-1.04%</div>
+      </div>
+      <div class="chip">
+        <div class="chip-name">北证50</div>
+        <div class="chip-val up">829.65</div>
+        <div class="chip-pct up">+1.96%</div>
+      </div>
+    </div>
+    <div class="facts"><span class="fact">两市成交 <b>1.36</b> 万亿<span class="sep">·</span>较上日放量 <b class="up">132</b> 亿</span></div>
+  </section>
+  <section class="block">
+    <h2>持仓表现<span class="h2-sub">自选 5 只 · 当日涨跌</span></h2>
+    <div class="wcard">
+      <div class="wrow">
+        <div class="wname">中国稀土<span class="wcode">000831</span></div>
+        <div class="wprice">43.88</div>
+        <div class="wpct up">+1.46%</div>
+      </div>
+      <div class="wrow">
+        <div class="wname">海尔智家<span class="wcode">600690</span></div>
+        <div class="wprice">22.98</div>
+        <div class="wpct down">-1.79%</div>
+      </div>
+      <div class="wrow">
+        <div class="wname">黄金ETF华夏<span class="wcode">518850</span></div>
+        <div class="wprice">7.577</div>
+        <div class="wpct down">-0.42%</div>
+      </div>
+      <div class="wrow">
+        <div class="wname">标普500ETF华夏<span class="wcode">159655</span></div>
+        <div class="wprice">1.940</div>
+        <div class="wpct up">+1.78%</div>
+      </div>
+      <div class="wrow">
+        <div class="wname">食品饮料ETF招商<span class="wcode">159843</span></div>
+        <div class="wprice">0.593</div>
+        <div class="wpct down">-0.34%</div>
+      </div>
+    </div>
+  </section>
+  <section class="block">
+    <h2>板块强弱<span class="h2-sub">东财概念板块</span></h2>
+    
+    <div class="grp">
+      <div class="grp-title up">上涨主题</div>
+      
+      <div class="srow">
+        <div class="sname">数据安全<span class="leader">吉大正元 +9.99%</span></div>
+        <div class="sbar up"><i class="up" style="width:100.0%"></i></div>
+        <div class="spct up">+8.45%</div>
+      </div>
+      <div class="srow">
+        <div class="sname">MLOps概念<span class="leader">宇信科技 +19.98%</span></div>
+        <div class="sbar up"><i class="up" style="width:96.0%"></i></div>
+        <div class="spct up">+8.11%</div>
+      </div>
+      <div class="srow">
+        <div class="sname">VPN<span class="leader">天威视讯 +10.00%</span></div>
+        <div class="sbar up"><i class="up" style="width:94.2%"></i></div>
+        <div class="spct up">+7.96%</div>
+      </div>
+      <div class="srow">
+        <div class="sname">电子身份证<span class="leader">三未信安 +20.00%</span></div>
+        <div class="sbar up"><i class="up" style="width:89.9%"></i></div>
+        <div class="spct up">+7.60%</div>
+      </div>
+      <div class="srow">
+        <div class="sname">Kimi概念<span class="leader">亚信集团 +20.03%</span></div>
+        <div class="sbar up"><i class="up" style="width:89.2%"></i></div>
+        <div class="spct up">+7.54%</div>
+      </div>
+      <div class="srow">
+        <div class="sname">华为欧拉<span class="leader">宇信科技 +19.98%</span></div>
+        <div class="sbar up"><i class="up" style="width:86.2%"></i></div>
+        <div class="spct up">+7.28%</div>
+      </div>
+    </div>
+    <div class="grp">
+      <div class="grp-title down">下跌主题</div>
+      
+      <div class="srow">
+        <div class="sname">近期复牌</div>
+        <div class="sbar down"><i class="down" style="width:39.6%"></i></div>
+        <div class="spct down">-3.35%</div>
+      </div>
+      <div class="srow">
+        <div class="sname">权重股</div>
+        <div class="sbar down"><i class="down" style="width:7.7%"></i></div>
+        <div class="spct down">-0.65%</div>
+      </div>
+      <div class="srow">
+        <div class="sname">超级品牌</div>
+        <div class="sbar down"><i class="down" style="width:6.2%"></i></div>
+        <div class="spct down">-0.52%</div>
+      </div>
+      <div class="srow">
+        <div class="sname">上证50_</div>
+        <div class="sbar down"><i class="down" style="width:3.7%"></i></div>
+        <div class="spct down">-0.31%</div>
+      </div>
+      <div class="srow">
+        <div class="sname">券商金股</div>
+        <div class="sbar down"><i class="down" style="width:3.0%"></i></div>
+        <div class="spct down">-0.25%</div>
+      </div>
+      <div class="srow">
+        <div class="sname">自由贸易港</div>
+        <div class="sbar down"><i class="down" style="width:3.0%"></i></div>
+        <div class="spct down">-0.16%</div>
+      </div>
+    </div>
+  </section>
+  <section class="block">
+    <h2>盘面归因<div class="h2-sub">据交易所收评 15:02 及盘面数据推导</div></h2>
+    
+      <div class="arow">
+        <div class="akey">结构</div>
+        <div class="atext">成长强于权重，资金愿意为高弹性方向付溢价，是进攻型结构。</div>
+      </div>
+      <div class="arow">
+        <div class="akey">量能</div>
+        <div class="atext">放量但个股分化，属于存量资金的换手博弈，行情靠轮动维持而非增量推动。</div>
+      </div>
+      <div class="arow">
+        <div class="akey">主线</div>
+        <div class="atext">买盘集中在 数据安全、MLOps概念、VPN；卖盘主要来自 近期复牌、权重股、超级品牌。安恒信息、三未信安、三六零 等封板，是这条主线的直接受益标的。</div>
+      </div>
+      <div class="arow">
+        <div class="akey">催化</div>
+        <div class="atext">领涨方向没有找到直接对应的政策或事件，更像资金自发轮动，而非消息驱动；当日信息量最大的是「中国人民银行将在香港发行人民币央行票据」，但它解释不了盘面的主要涨幅。</div>
+      </div>
+  </section>
+  <section class="block">
+    <h2>今日要闻<span class="h2-sub">Top 3</span></h2>
+    
+      <article class="ncard">
+        <div class="nhead"><span class="ntime">09:30</span><span class="ntag">要闻 1</span></div>
+        <div class="ntitle">中国人民银行将在香港发行人民币央行票据</div>
+        <p class="nbody">中国人民银行将在香港发行人民币央行票据。</p>
+        <a class="src" href="https://finance.sina.cn/7x24/2026-12-21/detail-inkeweav7646290.d.html" target="_blank" rel="noopener">查看原文 ↗</a>
+      </article>
+      <article class="ncard">
+        <div class="nhead"><span class="ntime">10:30</span><span class="ntag">要闻 2</span></div>
+        <div class="ntitle">中国人民银行以1.3%的利率招标发行1000亿元人民币1个月期财政部存款</div>
+        <p class="nbody">中国人民银行以1.3%的利率招标发行1000亿元人民币1个月期财政部存款。</p>
+        <a class="src" href="https://finance.sina.cn/7x24/2026-12-21/detail-inkeweay8641641.d.html" target="_blank" rel="noopener">查看原文 ↗</a>
+      </article>
+      <article class="ncard">
+        <div class="nhead"><span class="ntime">09:29</span><span class="ntag">要闻 3</span></div>
+        <div class="ntitle">浙江2地入选商务部绿色消费试点名单</div>
+        <p class="nbody">近日，商务部公布了绿色消费试点单位名单，总共36个，浙江省杭州市余杭区、宁波市海曙区在列。开展绿色消费试点是推动发展方式和消费模式绿色转型、促进绿色消费的重要举措。商务部要求各试点单位因地制宜探索政策创新、制度创新和模式创新，形成一批小切口、易操作、可复制、可…</p>
+        <a class="src" href="https://finance.sina.cn/7x24/2026-12-21/detail-inkewece1194077.d.html" target="_blank" rel="noopener">查看原文 ↗</a>
+      </article>
+  </section>
+  <section class="block">
+    <h2>明日展望<span class="h2-sub">机构观点 · 非投资建议</span></h2>
+    
+      <article class="ncard ocard">
+        <div class="nhead"><span class="org">山西证券</span><span class="ntime">2026-12-21</span></div>
+        <div class="ntitle">2027年A股投资策略（下）：成长有锋，价值有底</div>
+        <p class="nbody">配置落在两类资产，增长贡献取自报表已兑现的盈利分块，估值缓冲取自现金流可持续的资产。</p>
+        <a class="src" href="https://data.eastmoney.com/report/info/AP202612211832943201.html" target="_blank" rel="noopener">研报原文 ↗</a>
+      </article>
+      <article class="ncard ocard">
+        <div class="nhead"><span class="org">山西证券</span><span class="ntime">2026-12-21</span></div>
+        <div class="ntitle">2027年A股投资策略（上）：价格转正，名义修复</div>
+        <p class="nbody">2027年盈利修复的关键在于售价传导，而非价格维持高位；中下游毛利率同比变化转正并保持连续，是利润端改善的确认信号。</p>
+        <a class="src" href="https://data.eastmoney.com/report/info/AP202612211832942481.html" target="_blank" rel="noopener">研报原文 ↗</a>
+      </article>
+      <article class="ncard ocard">
+        <div class="nhead"><span class="org">中山证券</span><span class="ntime">2026-12-21</span></div>
+        <div class="ntitle">A股市场点评：市场成交量维持低位</div>
+        <p class="nbody">12月以来，摩根士丹利、美国银行、德意志银行等多家机构相继下调美光科技目标价，但仍维持积极评级；富国银行、伯恩斯坦则进一步下调其投资评级。</p>
+        <a class="src" href="https://data.eastmoney.com/report/info/AP202612211832939667.html" target="_blank" rel="noopener">研报原文 ↗</a>
+      </article>
+  </section>
+  <footer>
+    数据来源：腾讯行情（指数） · 东方财富（研报） · 新浪财经（快讯与收评）。<br>
+    归因由盘面数据推导，均为相关性判断，不构成因果结论；不构成投资建议。
+  </footer>
+</body>
+</html>
